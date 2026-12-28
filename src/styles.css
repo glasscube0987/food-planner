@@ -856,3 +856,20 @@ fieldset.card {
     scroll-behavior: smooth;
   }
 }
+
+.nutrition {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.own {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.own .muted {
+  font-weight: 400;
+}

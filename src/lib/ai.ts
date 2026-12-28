@@ -1,3 +1,4 @@
+import { estimate } from './nutrition'
 import { randomizeWeek } from './randomize'
 import type { Random } from './randomize'
 import type { ShoppingItem } from './shopping'
@@ -17,10 +18,18 @@ const isDay = (v: unknown): v is Day => DAYS.includes(v as Day)
 /** Ruokapooli tiiviinä listana: yksi ruoka per rivi. */
 export const poolText = (recipes: readonly Recipe[]): string =>
   recipes
-    .map(r =>
-      [r.id, r.name, r.category, r.minutes !== undefined ? `${r.minutes} min` : '', r.lastsTwoDays ? 'riittää 2 pv' : '', r.tags.join(', ')]
-        .join(' | '),
-    )
+    .map(r => {
+      const n = estimate(r)
+      return [
+        r.id,
+        r.name,
+        r.category,
+        r.minutes !== undefined ? `${r.minutes} min` : '',
+        r.lastsTwoDays ? 'riittää 2 pv' : '',
+        n ? `${Math.round(n.protein)} g prot, ${Math.round(n.kcal / 10) * 10} kcal` : '',
+        r.tags.join(', '),
+      ].join(' | ')
+    })
     .join('\n')
 
 const rulesText = (rules: Rules, history: readonly WeekPlan[], recipes: readonly Recipe[]): string => {
@@ -82,7 +91,7 @@ ${wish.slice(0, 2000) || 'Ei erityistoiveita.'}
 Säännöt:
 ${rulesText(rules, history, recipes)}
 ${locked ? `\nNämä päivät on lukittu, älä muuta niitä:\n${locked}\n` : ''}
-Ruokapooli (id | nimi | tyyppi | aika | riittävyys | tunnisteet):
+Ruokapooli (id | nimi | tyyppi | aika | riittävyys | arvio per annos | tunnisteet):
 ${poolText(recipes)}
 
 Vastaa pelkällä JSON-objektilla:
@@ -201,7 +210,7 @@ export const fridgePrompt = (text: string, recipes: readonly Recipe[]): string =
 ${text.slice(0, 2000)}
 </kaapissa>
 
-Ruokapooli (id | nimi | tyyppi | aika | riittävyys | tunnisteet):
+Ruokapooli (id | nimi | tyyppi | aika | riittävyys | arvio per annos | tunnisteet):
 ${poolText(recipes)}
 
 Vastaa pelkällä JSON-objektilla suomeksi:

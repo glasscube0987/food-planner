@@ -38,8 +38,11 @@ type ClaudeDictation = {
   onState(handler: (e: { state: 'idle' | 'starting' | 'listening' | 'finishing'; reason?: string }) => void): () => void
 }
 
+type ClaudeUser = { id(): Promise<string | null> }
+
 type ClaudeCapabilities = {
   db: ClaudeDb
+  user: ClaudeUser
   sample: ClaudeSample
   downloads: ClaudeDownloads
   dictation: ClaudeDictation

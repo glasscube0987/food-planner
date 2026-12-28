@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
+import { estimate, nutritionText, ownPortion, portionText } from '../lib/nutrition'
 import { formatIngredient } from '../lib/parse'
 import { CATEGORIES, CATEGORY_LABEL } from '../lib/types'
 import type { Category, Recipe } from '../lib/types'
+import { useMealGoal } from '../lib/useMealGoal'
 
 export const CategoryBadge = ({ category }: { category: Category }) => (
   <span>
@@ -20,6 +22,40 @@ export const RecipeMeta = ({ recipe }: { recipe: Recipe }) => (
     {recipe.isOwn && <span className="tag">oma</span>}
   </span>
 )
+
+/** Annoksen ravintoarvoarvio ja oma annos, jos tavoite on asetettu. */
+export const NutritionLine = ({ recipe }: { recipe: Recipe }) => {
+  const { goal } = useMealGoal()
+  const n = estimate(recipe)
+  if (!n) return null
+  return (
+    <span className="nutrition">
+      <span>{Math.round(n.protein)} g proteiinia · {Math.round(n.kcal / 10) * 10} kcal / annos</span>
+      {goal && <span className="own">Sinulle {portionText(ownPortion(n, goal))}</span>}
+    </span>
+  )
+}
+
+const NutritionDetails = ({ recipe }: { recipe: Recipe }) => {
+  const { goal } = useMealGoal()
+  const n = estimate(recipe)
+  if (!n) return <p className="muted small">Ravintoarvoja ei voitu arvioida, koska aineksia tai määriä puuttuu.</p>
+  const own = goal && ownPortion(n, goal)
+  const short = own && goal ? Math.round(goal.protein - own.protein) : 0
+  return (
+    <>
+      <h3>Ravintoarvo (arvio)</h3>
+      <p>Annos: {nutritionText(n)}</p>
+      {own && (
+        <p className="own">
+          Sinulle {portionText(own)}: {nutritionText(own)}
+          {short >= 5 && <span className="muted">. Tavoitteesta puuttuu {short} g, ota se päivän muilta aterioilta.</span>}
+        </p>
+      )}
+      {n.missing.length > 0 && <p className="muted small">Arviosta puuttuu: {n.missing.join(', ')}.</p>}
+    </>
+  )
+}
 
 /** Viikon päivämäärät otsikkoon, esim. "23.–29.11.2026". */
 export const formatWeek = (weekStart: string) => {
@@ -43,6 +79,7 @@ export const RecipeDetails = ({ recipe }: { recipe: Recipe }) => (
       {recipe.servings} annosta
       {recipe.tags.length > 0 && <> · {recipe.tags.join(', ')}</>}
     </p>
+    <NutritionDetails recipe={recipe} />
     <h3>Ainekset</h3>
     <ul>
       {recipe.ingredients.map((i, n) => (
@@ -86,6 +123,7 @@ export const Modal = ({ title, onClose, children }: { title: string; onClose: ()
 export const useRecipeFilter = (recipes: readonly Recipe[]) => {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<Category | null>(null)
+  const [byProtein, setByProtein] = useState(false)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -98,8 +136,10 @@ export const useRecipeFilter = (recipes: readonly Recipe[]) => {
           r.tags.some(t => t.toLowerCase().includes(q)) ||
           r.ingredients.some(i => i.name.toLowerCase().includes(q)),
       )
-      .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
-  }, [recipes, query, category])
+      .map(r => ({ r, protein: byProtein ? (estimate(r)?.protein ?? -1) : 0 }))
+      .sort((a, b) => b.protein - a.protein || a.r.name.localeCompare(b.r.name, 'fi'))
+      .map(x => x.r)
+  }, [recipes, query, category, byProtein])
 
   const controls = (
     <div className="filter">
@@ -118,6 +158,9 @@ export const useRecipeFilter = (recipes: readonly Recipe[]) => {
             {CATEGORY_LABEL[c]}
           </button>
         ))}
+        <button className={byProtein ? 'chip is-active' : 'chip'} aria-pressed={byProtein} onClick={() => setByProtein(v => !v)}>
+          Eniten proteiinia ensin
+        </button>
       </div>
     </div>
   )
@@ -153,6 +196,7 @@ export const RecipePicker = ({
                 <RecipeMeta recipe={r} />
                 {usedIds.has(r.id) && <span>· jo tällä viikolla</span>}
               </span>
+              <NutritionLine recipe={r} />
             </button>
           </li>
         ))}

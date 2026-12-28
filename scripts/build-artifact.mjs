@@ -21,12 +21,26 @@ if (script.includes('</script')) throw new Error('Skriptissä on </script-merkki
 
 const fonts =
   'https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap'
-const page = `<title>Perheen ruokalista</title>
+const search =
+  'Perheen viikon ruokalista: valitse tai arvo päivälliset, suunnittele viikko Clauden kanssa ja saa kauppalista valmiiksi. ' +
+  'Reseptipoolissa on kotiruokia, ja jokaisesta näkyy arvio annoksen proteiinista ja kaloreista. ' +
+  'Omalla päivällistavoitteella näet sinulle sopivan annoskoon. Muita nimiä: food planner, ateriasuunnittelija, meal planner.'
+const page = `<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Perheen ruokalista</title>
+<meta name="claude:search" content="${search}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="${fonts}" rel="stylesheet">
-<style>${style}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}${style}</style>
+</head>
+<body>
 <div id="root"></div>
 <script type="module">${script}</script>
+</body>
+</html>
 `
 
 mkdirSync('dist-artifact', { recursive: true })

@@ -7,7 +7,7 @@ import type { AppData, Category, Recipe } from '../lib/types'
 import { newId } from '../state'
 import type { Update } from '../state'
 import { ClaudeImport } from './ClaudeImport'
-import { ConfirmButton, Modal, RecipeDetails, RecipeMeta, useRecipeFilter } from './common'
+import { ConfirmButton, Modal, NutritionLine, RecipeDetails, RecipeMeta, useRecipeFilter } from './common'
 
 export const RecipesView = ({
   data,
@@ -85,6 +85,7 @@ export const RecipesView = ({
             <button className="list-row" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}>
               <span className="row-title">{r.name}</span>
               <RecipeMeta recipe={r} />
+              <NutritionLine recipe={r} />
             </button>
             {open === r.id && (
               <>

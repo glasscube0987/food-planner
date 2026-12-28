@@ -6,6 +6,7 @@ import { CATEGORIES, CATEGORY_LABEL, DAYS, DAY_LABEL } from '../lib/types'
 import type { AppData, Rules } from '../lib/types'
 import type { Update } from '../state'
 import { ConfirmButton } from './common'
+import { MealGoalCard } from './MealGoalCard'
 
 const splitTags = (text: string) => text.split(',').map(t => t.trim()).filter(Boolean)
 
@@ -208,6 +209,8 @@ export const RulesView = ({
         />
         <button onClick={() => setRules(DEFAULT_RULES)}>Palauta oletussäännöt</button>
       </fieldset>
+
+      <MealGoalCard />
 
       <fieldset className="card">
         <legend>Perhe</legend>

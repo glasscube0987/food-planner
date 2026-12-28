@@ -7,7 +7,7 @@ import type { AppData, Day, PlanSlot } from '../lib/types'
 import { newId } from '../state'
 import type { Update } from '../state'
 import { AiWeekPanel } from './AiWeekPanel'
-import { ConfirmButton, Modal, RecipeDetails, RecipeMeta, RecipePicker, dayDate } from './common'
+import { ConfirmButton, Modal, NutritionLine, RecipeDetails, RecipeMeta, RecipePicker, dayDate } from './common'
 import { FridgePanel } from './FridgePanel'
 
 export const WeekView = ({
@@ -153,6 +153,7 @@ export const WeekView = ({
                       {cookLocked && <span className="tag">lukittu</span>}
                     </span>
                   )}
+                  {recipe && <NutritionLine recipe={recipe} />}
                   {!isPlannedDay && <span className="muted small">Ei arvota</span>}
                 </span>
               </button>
