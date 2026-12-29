@@ -3,16 +3,20 @@ import { useMemo, useState } from 'react'
 import { parseTidy, tidyBasis, tidyPrompt } from '../lib/ai'
 import { buildShoppingList, shoppingText } from '../lib/shopping'
 import type { ShoppingItem } from '../lib/shopping'
+import type { OrderRow } from '../lib/storeOrder'
 import type { AppData, TidyItem } from '../lib/types'
 import { useClaudeRequest } from '../lib/useSample'
 import { newId } from '../state'
 import type { Update } from '../state'
+import { StoreOrderPanel } from './StoreOrderPanel'
 
 export const ShoppingView = ({ data, update, sample }: { data: AppData; update: Update; sample: ClaudeSample | null }) => {
   const items = useMemo(() => buildShoppingList(data.plan, data.recipes, data.household), [data.plan, data.recipes, data.household])
   const [extra, setExtra] = useState('')
   const [copied, setCopied] = useState(false)
-  const [showText, setShowText] = useState(false)
+  /** Teksti, joka näytetään valittavana, kun leikepöytä ei ole käytettävissä. */
+  const [showText, setShowText] = useState<string | null>(null)
+  const [isOrdering, setIsOrdering] = useState(false)
   const { run, isBusy, error, cancel } = useClaudeRequest()
   const checked = new Set(data.checked)
 
@@ -50,7 +54,13 @@ export const ShoppingView = ({ data, update, sample }: { data: AppData; update: 
       )
   const openCount = (tidy ? tidy.groups.flatMap(g => g.items).filter(i => isOpen(i.keys)).length : toBuy.filter(i => !checked.has(i.key)).length) + openExtras.length
 
-  const share = async () => {
+  const toRow = (i: ShoppingItem): OrderRow => ({ keys: [i.key], name: i.name, amount: i.amount })
+  const orderRows: OrderRow[] = [
+    ...(tidy ? tidy.groups.flatMap(g => g.items) : toBuy.map(toRow)),
+    ...data.extras.map(e => ({ keys: [e.id], name: e.text, amount: '' })),
+  ]
+
+  const share = async (text: string) => {
     if (navigator.share) {
       try {
         await navigator.share({ title: 'Kauppalista', text })
@@ -65,7 +75,8 @@ export const ShoppingView = ({ data, update, sample }: { data: AppData; update: 
       setTimeout(() => setCopied(false), 2000)
     } catch {
       // Leikepöytä ei ole käytettävissä: näytetään lista valittavana tekstinä.
-      setShowText(true)
+      setShowText(text)
+      setIsOrdering(false)
     }
   }
 
@@ -87,8 +98,11 @@ export const ShoppingView = ({ data, update, sample }: { data: AppData; update: 
           {openCount} ostettavaa{data.checked.length > 0 ? ` · ${data.checked.length} merkitty` : ''} · tähdepäivien ruoat tuplana
         </p>
         <div className="actions">
-          <button className="primary" onClick={() => void share()} disabled={!text}>
+          <button className="primary" onClick={() => void share(text)} disabled={!text}>
             {copied ? 'Kopioitu' : 'Jaa tai kopioi'}
+          </button>
+          <button onClick={() => setIsOrdering(true)} disabled={orderRows.length === 0 && pantry.length === 0}>
+            Tilaa S-kaupoista
           </button>
           {sample && toBuy.length > 0 && !tidy && (
             <button onClick={() => void arrange()} disabled={isBusy}>
@@ -105,13 +119,13 @@ export const ShoppingView = ({ data, update, sample }: { data: AppData; update: 
         {error && <p className="notice">{error}</p>}
       </div>
 
-      {showText && (
+      {showText !== null && (
         <textarea
           id="shopping-text"
           className="copy-text"
           readOnly
-          rows={Math.min(12, text.split('\n').length + 1)}
-          value={text}
+          rows={Math.min(12, showText.split('\n').length + 1)}
+          value={showText}
           onFocus={e => e.target.select()}
           aria-label="Kauppalista tekstinä"
         />
@@ -186,6 +200,18 @@ export const ShoppingView = ({ data, update, sample }: { data: AppData; update: 
             ))}
           </ul>
         </div>
+      )}
+
+      {isOrdering && (
+        <StoreOrderPanel
+          rows={orderRows}
+          pantry={pantry.map(toRow)}
+          isDone={keys => !isOpen(keys)}
+          onToggle={keys => setChecked(keys, isOpen(keys))}
+          onShare={t => void share(t)}
+          shareLabel={copied ? 'Kopioitu' : 'Lähetä lista linkkeinä puhelimeen'}
+          onClose={() => setIsOrdering(false)}
+        />
       )}
 
       <div className="row household">

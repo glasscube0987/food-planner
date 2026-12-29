@@ -733,6 +733,40 @@ fieldset.card {
   font-size: 0.85rem;
 }
 
+/* Tilaus verkkokaupasta. Välit margin-tyylillä, koska vanhan iPadin Safari ei tunne flex-gapia. */
+.order-what {
+  flex: 1;
+  min-width: 0;
+}
+
+.order-actions {
+  display: flex;
+  flex: none;
+  margin-left: 8px;
+}
+
+.order-actions > * + * {
+  margin-left: 8px;
+}
+
+.shopping .order-actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+
+a.button {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--fg);
+  text-decoration: none;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
 /* Säännöt */
 .count-row {
   display: flex;
